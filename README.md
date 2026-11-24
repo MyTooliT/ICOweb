@@ -111,11 +111,14 @@ When the chosen API uses `http` (and is not the server of ICOweb itself), ICOweb
 the ICOweb host, so no CORS setup, certificate exception or mixed-content problem exists for the APIs, also from a plain
 `http` page. `https` APIs connect directly as before. Note that:
 
-A ready-to-run setup is in [`docker-compose.yml`](docker-compose.yml): it builds ICOweb (with the prefix) and a Caddy
-using [`deploy/caddy/Caddyfile`](deploy/caddy/Caddyfile) from this repository. Set `ICOWEB_HOST` (address of the
-server; the protocol decides: `http://128.130.104.56` is plain http without certificate, a bare IP gets https with
-Caddy's own CA, a public domain gets Let's Encrypt) and optionally `ICOAPI_ALLOWED_HOSTS` (regular expression without
-capturing groups of the allowed ICOapi hosts; default: private IPv4 ranges). Ports 80 and 443 are used.
+A ready-to-run setup for Coolify is in [`docker-compose.yml`](docker-compose.yml): it builds ICOweb (with the prefix)
+and a Caddy using [`deploy/caddy/Caddyfile`](deploy/caddy/Caddyfile). **Coolify's Traefik terminates https** (domain and
+Let's Encrypt certificate are set on the `caddy` service in Coolify, port 80); it forwards plain http, including
+WebSocket upgrades, to Caddy, which listens on port 80 without a certificate and no published ports. Caddy keeps the
+`/proxy/<host>:<port>/...` forwarding, because Traefik cannot route to a target taken from the request path. The browser
+therefore still only talks https to the ICOweb domain, and Caddy reaches the `http` ICOapi instances from the server.
+Optionally set `ICOAPI_ALLOWED_HOSTS` (regular expression without capturing groups of the allowed ICOapi hosts;
+default: private IPv4 ranges).
 
 - The proxy connects from the **server**. The ICOapi must be reachable from it (firewall, listening on a non-loopback
   address), and `localhost` means the server itself, not the user's computer.

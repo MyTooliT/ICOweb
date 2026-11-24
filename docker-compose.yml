@@ -1,8 +1,14 @@
-# ICOweb over https, able to connect to many plain-http ICOapi instances.
+# ICOweb behind a reverse proxy that terminates https (Coolify's Traefik).
 # Everything is built from this repository (no prebuilt images).
 #
+# Traefik handles the domain and the certificate and forwards plain http to the
+# "caddy" service. Caddy forwards /proxy/<host>:<port>/... to plain-http ICOapi
+# instances and everything else to ICOweb (see deploy/caddy/Caddyfile).
+#
+# In Coolify: create a "Docker Compose" resource from this repository and set the
+# domain of the "caddy" service (or use the generated SERVICE_FQDN_CADDY below).
+#
 # Environment (all optional, see README):
-#   ICOWEB_HOST           site address, e.g. http://128.130.104.56 (plain http)
 #   ICOAPI_ALLOWED_HOSTS  regex of ICOapi hosts that may be reached via /proxy
 
 name: icoweb
@@ -25,17 +31,15 @@ services:
     restart: unless-stopped
     depends_on:
       - icoweb
-    ports:
-      - "80:80"
-      - "443:443"
+    # No published ports: Traefik reaches Caddy on port 80 of the compose network.
+    # Coolify turns this variable into the domain + Traefik labels for port 80.
+    expose:
+      - "80"
     environment:
-      ICOWEB_HOST: '${ICOWEB_HOST:-localhost}'
+      SERVICE_FQDN_CADDY_80: ''
       ICOAPI_ALLOWED_HOSTS: '${ICOAPI_ALLOWED_HOSTS:-(?:192\.168|10\.\d+|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+}'
-    volumes:
-      # Certificates and Caddy's local CA, keep them between rebuilds
-      - caddy_data:/data
-      - caddy_config:/config
-
-volumes:
-  caddy_data:
-  caddy_config:
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

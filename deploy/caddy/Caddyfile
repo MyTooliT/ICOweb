@@ -1,13 +1,20 @@
-# Caddy for the compose setup (docker-compose.yml), configured via environment:
-#   ICOWEB_HOST            site address of the server (default: localhost). Caddy
-#                          picks the protocol from it:
-#                            http://128.130.104.56   plain http, no certificate
-#                            128.130.104.56          https with Caddy's own CA
-#                            icoweb.example.org      https, Let's Encrypt (public DNS)
+# Caddy for the compose setup (docker-compose.yml), behind a TLS-terminating
+# reverse proxy (Coolify's Traefik). Browsers talk https to Traefik; Traefik
+# forwards plain http (and WebSocket upgrades) to this server, which does not
+# need a certificate of its own. Configured via environment:
 #   ICOAPI_ALLOWED_HOSTS   regular expression (no capturing groups) of the hosts
 #                          of ICOapi instances that may be reached via /proxy
 
-{$ICOWEB_HOST:localhost} {
+{
+	# Traefik owns the certificates and the redirect to https
+	auto_https off
+	servers {
+		# Trust X-Forwarded-* from Traefik (private networks only)
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
 	# Only these targets may be reached, on ports 33000-33999
 	@icoapi path_regexp icoapi ^/proxy/({$ICOAPI_ALLOWED_HOSTS}):(33[0-9][0-9][0-9])/
 
