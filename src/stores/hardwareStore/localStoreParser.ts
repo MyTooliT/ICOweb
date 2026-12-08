@@ -90,7 +90,8 @@ function parseItem(item: any): any {
                 entry.sensor.name
               )
             }
-          })
+          }),
+          item.configuration
         )
     }
   } else {

@@ -212,7 +212,10 @@ function channelInstructions(unit: string | null) {
   return {
     first: { sensor_id: active.first ? selected.first : null },
     second: { sensor_id: active.second ? selected.second : null },
-    third: { sensor_id: active.third ? selected.third : null }
+    third: { sensor_id: active.third ? selected.third : null },
+    // The channel numbers depend on the holder chosen for the sensor device.
+    // Without this the API uses the default configuration of `sensors.yaml`.
+    sensor_configuration: holderOf(unit)?.configuration
   }
 }
 

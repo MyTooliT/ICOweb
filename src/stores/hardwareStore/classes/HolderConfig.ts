@@ -1,3 +1,4 @@
+import { PCBSensorConfiguration } from '@/client/types.gen.ts';
 import { Sensor } from '@/stores/hardwareStore/classes/Sensor.ts';
 
 export type TAssignedSensor = {
@@ -10,11 +11,16 @@ export class HolderConfig {
   public id: string
   public sensors: Array<TAssignedSensor>
 
+  /** The configuration as the API sent it, to send it back when measuring */
+  public configuration?: PCBSensorConfiguration
+
   constructor(
     name: string,
     id: string,
-    sensors: Array<TAssignedSensor> = []
+    sensors: Array<TAssignedSensor> = [],
+    configuration?: PCBSensorConfiguration
   ) {
+    this.configuration = configuration
     this.name = name
     this.id = id
     this.sensors = sensors
@@ -25,6 +31,7 @@ export class HolderConfig {
       name: this.name,
       id: this.id,
       sensors: this.sensors,
+      configuration: this.configuration,
       classtype: 'Holder'
     }
   }

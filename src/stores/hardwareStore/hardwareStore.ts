@@ -296,7 +296,8 @@ export const useHardwareStore = defineStore('hardware', () => {
       holderList.value.push(new HolderConfig(
           config.configuration_name,
           config.configuration_id,
-          channelList
+          channelList,
+          config
       ))
     })
   }

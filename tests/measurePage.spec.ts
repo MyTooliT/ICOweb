@@ -42,6 +42,8 @@ vi.mock('@/utils/useYamlConfig.ts', () => ({
 }))
 
 import MeasurePage from '@/pages/measure.vue'
+import { STHDevice } from '@/stores/hardwareStore/classes/STHDevice.ts'
+import { deserializeWithClassParsing } from '@/stores/hardwareStore/localStoreParser.ts'
 import { useGeneralStore } from '@/stores/generalStore/generalStore.ts'
 import { useHardwareStore } from '@/stores/hardwareStore/hardwareStore.ts'
 
@@ -313,6 +315,47 @@ describe('Measure page with several units', () => {
     expect(instructions.units[UNIT_A].second).toEqual({ sensor_id: null })
     expect(instructions.units[UNIT_B].second).toEqual({ sensor_id: 'acc100g_01' })
     expect(instructions.units[UNIT_B].third).toEqual({ sensor_id: null })
+  })
+
+  it('sends the configuration chosen for every unit', async () => {
+    startMeasurement.mockResolvedValue({ data: { name: 'file' } })
+    const wrapper = await mountPage(unitState())
+    await vi.waitFor(() => expect(
+      useHardwareStore(pinia).holderList.length).toBeGreaterThan(0))
+    await flushPromises()
+    const hwStore = useHardwareStore(pinia)
+    // The same sensor is on another channel of the second holder
+    const other = {
+      configuration_id: 'other',
+      configuration_name: 'Other',
+      channels: { '7': SENSOR }
+    }
+    hwStore.parseHolderList([other])
+    hwStore.STHDeviceList.push(new STHDevice(
+      0, 'STH-B', '00-00-00-00-00-0B', -50, 'other', 'connected', null, UNIT_B))
+
+    await startButton(wrapper).trigger('click')
+    await flushPromises()
+
+    const instructions = startMeasurement.mock.calls[0][0]
+    expect(instructions.units[UNIT_A].sensor_configuration.configuration_id)
+      .toBe('default')
+    expect(instructions.units[UNIT_B].sensor_configuration).toEqual(other)
+    expect(instructions.sensor_configuration.configuration_id).toBe('default')
+  })
+
+  it('keeps the configuration of a holder after a reload', () => {
+    const configuration = {
+      configuration_id: 'default',
+      configuration_name: 'Default',
+      channels: { '1': SENSOR }
+    }
+    useHardwareStore().parseHolderList([configuration])
+    const stored = JSON.stringify({ holderList: useHardwareStore().holderList })
+
+    const restored = deserializeWithClassParsing(stored)
+
+    expect(restored.holderList[0].configuration).toEqual(configuration)
   })
 
   it('does not start if a unit is not ready', async () => {
